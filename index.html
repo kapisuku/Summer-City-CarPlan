@@ -1013,7 +1013,7 @@
         </div>
     </div>
 
-    <!-- ================= MODAL 2: แก้ไขวันงวด & ติ๊กสถานะ (รูปแบบ วว/ดด/ปป และยอดเงินมีลูกน้ำ) ================= -->
+    <!-- ================= MODAL 2: แก้ไขวันงวด & ติ๊กสถานะ ================= -->
     <div class="modal-backdrop" id="modal-edit-card">
         <div class="modal-box">
             <div class="modal-header">
@@ -1028,7 +1028,7 @@
         </div>
     </div>
 
-    <!-- ================= MODAL 3: ตรวจสอบ / เพิ่มสัญญาใหม่ลงฐานข้อมูลชีท (รูป 1) ================= -->
+    <!-- ================= MODAL 3: ตรวจสอบ / เพิ่มสัญญาใหม่ลงฐานข้อมูลชีท ================= -->
     <div class="modal-backdrop" id="modal-create-contract">
         <div class="modal-box">
             <div class="modal-header">
@@ -1071,7 +1071,6 @@
                     </div>
                 </div>
 
-                <!-- แยก 3 ช่อง: ยอดรวม / มัดจำ / คงเหลือ (รูป 2) และจัดรูปแบบตัวเลขใส่ลูกน้ำอัตโนมัติ (รูป 4) -->
                 <div class="form-grid-3">
                     <div class="form-group">
                         <label>ราคาซื้อขายรวม</label>
@@ -1114,10 +1113,75 @@
         // =====================================================================
         // ใส่ลิงก์ Web App URL จาก Google Apps Script ของชีทใหม่ตรงนี้
         // =====================================================================
-        const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyq6oGVIyJgIDM0NHUbg51qgjMSqx196_vvF91jsFhxvir9hA0V38QFMjOn3yZtW6gH/exec';
+        const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyZ-AWfB4S0r_LF3nFxoFxeghjbTy9Zt7vjQKyZXmm1iZLHRC7hUPjrAhvi3TBCT2MN/exec	';
 
         const nowObj = new Date();
         const TODAY_STR = `${nowObj.getFullYear()}-${String(nowObj.getMonth() + 1).padStart(2, '0')}-${String(nowObj.getDate()).padStart(2, '0')}`;
+
+        // ฟังก์ชันกลาง: แปลงวันที่ทุกรูปแบบให้เป็น YYYY-MM-DD มาตรฐานเพื่อใช้กับปฏิทินและการเทียบวัน
+        function normalizeAnyDateToISO(rawVal) {
+            if (!rawVal) return '';
+            const s = String(rawVal).trim();
+            if (!s) return '';
+
+            // 1. รูปแบบ YYYY-MM-DD อยู่แล้ว
+            if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+
+            // 2. รูปแบบ ISO เช่น 2026-11-23T00:00:00.000Z
+            if (/^\d{4}-\d{2}-\d{2}T/.test(s)) {
+                const dObj = new Date(s);
+                if (!isNaN(dObj.getTime())) {
+                    return `${dObj.getFullYear()}-${String(dObj.getMonth() + 1).padStart(2, '0')}-${String(dObj.getDate()).padStart(2, '0')}`;
+                }
+            }
+
+            // 3. รูปแบบ Mon Nov 23 2026 00:00:00 GMT+0700 (เวลาอินโดจีน)
+            const monthMap = {
+                jan: '01', feb: '02', mar: '03', apr: '04', may: '05', jun: '06',
+                jul: '07', aug: '08', sep: '09', oct: '10', nov: '11', dec: '12'
+            };
+            const engMatch = s.match(/([A-Za-z]{3})\s+(\d{1,2})\s+(\d{4})/);
+            if (engMatch && monthMap[engMatch[1].toLowerCase()]) {
+                const m = monthMap[engMatch[1].toLowerCase()];
+                const d = engMatch[2].padStart(2, '0');
+                const y = engMatch[3];
+                return `${y}-${m}-${d}`;
+            }
+
+            // 4. รูปแบบ วว/ดด/ปป หรือ วว/ดด/ปปปป (หรือคั่นด้วย -)
+            const slashMatch = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
+            if (slashMatch) {
+                const d = slashMatch[1].padStart(2, '0');
+                const m = slashMatch[2].padStart(2, '0');
+                let y = parseInt(slashMatch[3], 10);
+                if (y < 100) y += 2000;
+                if (y > 2500) y -= 543;
+                return `${y}-${m}-${d}`;
+            }
+
+            return s;
+        }
+
+        // แปลงวันที่เป็นรูปแบบไทย วว/ดด/ปป (เช่น 23/11/26)
+        function formatShortDate(rawVal) {
+            if (!rawVal) return '-';
+            const iso = normalizeAnyDateToISO(rawVal);
+            if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) {
+                const [y, m, d] = iso.split('-');
+                return `${d}/${m}/${y.slice(-2)}`;
+            }
+            return String(rawVal);
+        }
+
+        function shortDateToISO(shortOrRaw) {
+            const iso = normalizeAnyDateToISO(shortOrRaw);
+            return /^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso : TODAY_STR;
+        }
+
+        function normalizeShortDateInput(val) {
+            if (!val || !val.trim()) return formatShortDate(TODAY_STR);
+            return formatShortDate(shortDateToISO(val));
+        }
 
         // แปลงตัวเลขหรือหน่วย M/K เช่น 1m, 5M, 25000000 -> "1,000,000", "5,000,000", "25,000,000"
         function formatMoneyValue(val) {
@@ -1125,7 +1189,6 @@
             const raw = String(val).trim();
             if (!raw) return '';
 
-            // รองรับ 1M / 1.5m / 500K
             const unitMatch = raw.replace(/,/g, '').match(/^(\d+(?:\.\d+)?)\s*([mk])$/i);
             if (unitMatch) {
                 const num = parseFloat(unitMatch[1]);
@@ -1133,45 +1196,30 @@
                 return Math.round(num * mult).toLocaleString('en-US');
             }
 
-            // กรณีเป็นตัวเลขล้วนหรือมีลูกน้ำปนอยู่
             const numericClean = raw.replace(/,/g, '');
             if (/^\d+(?:\.\d+)?$/.test(numericClean)) {
                 return Number(numericClean).toLocaleString('en-US');
             }
 
-            // กรณีมีตัวเลขปนข้อความ ให้ใส่ลูกน้ำให้ชุดตัวเลข 4 หลักขึ้นไป
             return raw.replace(/\d{4,}/g, m => Number(m).toLocaleString('en-US'));
         }
 
-        // ISO (YYYY-MM-DD) -> วว/ดด/ปป (เช่น 30/11/26)
-        function formatShortDate(isoDate) {
-            if (!isoDate) return '';
-            if (/^\d{1,2}\/\d{1,2}\/\d{2}$/.test(isoDate)) return isoDate;
-            const parts = String(isoDate).split('-');
-            if (parts.length !== 3) return isoDate;
-            const [y, m, d] = parts;
-            return `${d.padStart(2, '0')}/${m.padStart(2, '0')}/${y.slice(-2)}`;
-        }
-
-        // วว/ดด/ปป หรือ วว/ดด/ปปปป -> ISO (YYYY-MM-DD) สำหรับเทียบปฏิทินและส่งชีท
-        function shortDateToISO(shortOrRaw) {
-            if (!shortOrRaw) return TODAY_STR;
-            const s = String(shortOrRaw).trim();
-            if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
-            const parts = s.split(/[\/\-]/);
-            if (parts.length !== 3) return TODAY_STR;
-            const d = parts[0].padStart(2, '0');
-            const m = parts[1].padStart(2, '0');
-            let y = parseInt(parts[2], 10);
-            if (y < 100) y += 2000;
-            if (y > 2500) y -= 543;
-            return `${y}-${m}-${d}`;
-        }
-
-        // จัดรูปแบบช่องกรอกวันที่ให้เป็น วว/ดด/ปป เสมอ
-        function normalizeShortDateInput(val) {
-            if (!val || !val.trim()) return formatShortDate(TODAY_STR);
-            return formatShortDate(shortDateToISO(val));
+        // ล้างข้อมูลวันที่เก่าที่เคยติดรูปแบบ GMT+0700 ใน localStorage หรือจากชีทให้สะอาดทั้งหมด
+        function sanitizeContractsList(list) {
+            if (!Array.isArray(list)) return [];
+            return list.map(c => ({
+                ...c,
+                contractDate: normalizeAnyDateToISO(c.contractDate),
+                totalPrice: formatMoneyValue(c.totalPrice),
+                deposit: formatMoneyValue(c.deposit),
+                remaining: formatMoneyValue(c.remaining),
+                installments: Array.isArray(c.installments) ? c.installments.map((inst, idx) => ({
+                    ...inst,
+                    no: Number(inst.no) || (idx + 1),
+                    date: normalizeAnyDateToISO(inst.date),
+                    amount: formatMoneyValue(inst.amount)
+                })) : []
+            }));
         }
 
         function getCarDisplay(c) {
@@ -1196,7 +1244,7 @@
             }
         }
 
-        let contracts = JSON.parse(localStorage.getItem('sc_sheet_contracts_v3')) || [];
+        let contracts = sanitizeContractsList(JSON.parse(localStorage.getItem('sc_sheet_contracts_v3')) || []);
         let watchedIds = JSON.parse(localStorage.getItem('sc_sheet_watched_v3')) || [];
         let onlyMyContracts = JSON.parse(localStorage.getItem('sc_sheet_only_mine_v3')) || false;
 
@@ -1212,12 +1260,14 @@
 
         // ================= INITIALIZATION =================
         document.addEventListener('DOMContentLoaded', () => {
+            saveLocal();
             document.getElementById('toggle-my-contracts').checked = onlyMyContracts;
             refreshAllViews();
             syncFromGoogleSheet(true);
         });
 
         function saveLocal() {
+            contracts = sanitizeContractsList(contracts);
             localStorage.setItem('sc_sheet_contracts_v3', JSON.stringify(contracts));
             localStorage.setItem('sc_sheet_watched_v3', JSON.stringify(watchedIds));
             localStorage.setItem('sc_sheet_only_mine_v3', JSON.stringify(onlyMyContracts));
@@ -1315,7 +1365,7 @@
             document.getElementById('badge-defaulted').innerText = contracts.filter(c => c.status === 'defaulted').length;
         }
 
-        // ================= SCAN CONTRACT TEXT -> REVIEW MODAL (รูป 1) =================
+        // ================= SCAN CONTRACT TEXT -> REVIEW MODAL =================
         function openPasteModal() {
             document.getElementById('raw-contract-paste').value = '';
             document.getElementById('modal-paste-contract').classList.add('show');
@@ -1341,7 +1391,6 @@
             const carModel = modelMatch ? modelMatch[1].trim() : '';
             const plate = plateMatch ? plateMatch[1].trim() : '';
 
-            // แยกชื่อเจ้าของรถ กับ เบอร์โทร
             let ownerName = '';
             let ownerPhone = '';
             const ownerLineMatch = raw.match(/(?:ชื่อเจ้าของรถ|เจ้าของรถ)\s*[:：]\s*(.+)/i);
@@ -1352,7 +1401,6 @@
                 ownerName = line.replace(/^ชื่อ\s*/i, '').replace(/📱.*$/, '').replace(/เบอร์\s*[:：]?\s*\d+.*$/i, '').trim();
             }
 
-            // แยกชื่อคนผ่อน กับ เบอร์โทร
             let renterName = '';
             let renterPhone = '';
             const renterLineMatch = raw.match(/(?:ชื่อผู้ซื้อ\s*\(คนผ่อน\)|ชื่อผู้ซื้อ|คนผ่อน)\s*[:：]\s*(.+)/i);
@@ -1363,7 +1411,6 @@
                 renterName = line.replace(/^ชื่อ\s*/i, '').replace(/📱.*$/, '').replace(/เบอร์\s*[:：]?\s*\d+.*$/i, '').trim();
             }
 
-            // แยกยอดรวม / เงินมัดจำ / ยอดคงเหลือ พร้อมแปลง M เป็นตัวเลขมีลูกน้ำ
             const totalMatch = raw.match(/ราคาซื้อขายรวม\s*[:：]\s*([^\s\n(]+)/i);
             const depositMatch = raw.match(/เงินมัดจำ\s*[:：]\s*([^\s\n(]+)/i);
             const remainMatch = raw.match(/ยอดคงเหลือ\s*[:：]\s*([^\s\n(]+)/i);
@@ -1372,7 +1419,6 @@
             const deposit = depositMatch ? formatMoneyValue(depositMatch[1]) : '';
             const remaining = remainMatch ? formatMoneyValue(remainMatch[1]) : '';
 
-            // แกะทุกงวด (ถ้ามี "เลื่อนเป็น วว/ดด/ปป" ให้ใช้วันเลื่อนเป็นวันครบกำหนดจ่าย)
             const scannedInstallments = [];
             const lines = raw.split(/\r?\n/);
             lines.forEach(line => {
@@ -1512,16 +1558,18 @@
             const pendingMoney = isPendingMoneyAfterDelivery(c);
 
             const instRowsHtml = c.installments.map((inst, idx) => {
-                const isToday = inst.date === TODAY_STR;
+                const isoDate = normalizeAnyDateToISO(inst.date);
+                const isToday = isoDate === TODAY_STR;
                 const isDone = inst.paid && inst.sent;
                 const formattedAmt = formatMoneyValue(inst.amount);
+                const shortDate = formatShortDate(isoDate);
 
                 return `
                     <div class="inst-row ${isToday || isDone ? 'is-today' : ''}" style="flex-direction: column; align-items: stretch; gap: 10px;">
                         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
                             <div class="inst-info">
                                 <strong>งวดที่ ${inst.no} (ยอด ${formattedAmt})</strong>
-                                <span class="inst-date">กำหนด ${formatShortDate(inst.date)} ${isToday ? '🔥 วันนี้' : ''}</span>
+                                <span class="inst-date">กำหนด ${shortDate} ${isToday ? '🔥 วันนี้' : ''}</span>
                             </div>
                             <div class="inst-checks">
                                 <span class="chk-pill ${inst.paid ? 'paid-active' : ''}" onclick="draftToggleInst(${idx}, 'paid')">
@@ -1535,7 +1583,7 @@
                         <div class="form-grid-2" style="background:#faf7f2; padding:8px; border-radius:8px;">
                             <div>
                                 <label style="font-size:11px; color:var(--text-muted); margin-bottom:3px; display:block;">วันครบกำหนดจ่าย (วว/ดด/ปป)</label>
-                                <input type="text" class="form-control" style="padding:6px 8px; font-size:12.5px;" value="${formatShortDate(inst.date)}" placeholder="วว/ดด/ปป" onblur="draftUpdateDate(${idx}, this.value)">
+                                <input type="text" class="form-control" style="padding:6px 8px; font-size:12.5px;" value="${shortDate}" placeholder="วว/ดด/ปป" onblur="draftUpdateDate(${idx}, this.value)">
                             </div>
                             <div>
                                 <label style="font-size:11px; color:var(--text-muted); margin-bottom:3px; display:block;">ยอดเงินงวด</label>
@@ -1624,7 +1672,7 @@
             showToast(`บันทึกการแก้ไขของ ${contracts[idx].id} ลงในชีทเรียบร้อยแล้ว`);
         }
 
-        // ================= MODAL ตรวจสอบ / เพิ่มสัญญาใหม่ลงชีท (รูป 1) =================
+        // ================= MODAL ตรวจสอบ / เพิ่มสัญญาใหม่ลงชีท =================
         function openCreateContractModal(isManual = true, prefill = null) {
             document.getElementById('create-modal-title').innerText = isManual
                 ? '➕ เพิ่มสัญญาใหม่ลงฐานข้อมูลชีท'
@@ -1741,7 +1789,7 @@
             const container = document.getElementById('today-cards-container');
             const activeList = getFilteredContracts('active');
             const alertContracts = activeList.filter(c =>
-                c.installments.some(i => i.date === TODAY_STR) || isPendingMoneyAfterDelivery(c)
+                c.installments.some(i => normalizeAnyDateToISO(i.date) === TODAY_STR) || isPendingMoneyAfterDelivery(c)
             );
 
             if (alertContracts.length === 0) {
@@ -1760,14 +1808,15 @@
                 const pendingMoney = isPendingMoneyAfterDelivery(c);
 
                 const instHtml = c.installments.map((inst, idx) => {
-                    const isToday = inst.date === TODAY_STR;
+                    const isoDate = normalizeAnyDateToISO(inst.date);
+                    const isToday = isoDate === TODAY_STR;
                     const isDone = inst.paid && inst.sent;
                     const formattedAmt = formatMoneyValue(inst.amount);
                     return `
                         <div class="inst-row ${isToday || isDone ? 'is-today' : ''}">
                             <div class="inst-info">
                                 <strong>งวดที่ ${inst.no} (ยอด ${formattedAmt})</strong>
-                                <span class="inst-date">กำหนด ${formatShortDate(inst.date)} ${isToday ? '🔥 วันนี้' : ''}</span>
+                                <span class="inst-date">กำหนด ${formatShortDate(isoDate)} ${isToday ? '🔥 วันนี้' : ''}</span>
                             </div>
                             <div class="inst-checks">
                                 <span class="chk-pill ${inst.paid ? 'paid-active' : ''}" 
@@ -1882,7 +1931,8 @@
                 let tagsHtml = '';
                 activeList.forEach(c => {
                     c.installments.forEach(inst => {
-                        if (inst.date === dateStr) {
+                        const instISO = normalizeAnyDateToISO(inst.date);
+                        if (instISO === dateStr) {
                             let tagClass = 'upcoming';
                             if (inst.paid && inst.sent) tagClass = 'paid';
                             else if (dateStr <= TODAY_STR || isPendingMoneyAfterDelivery(c)) tagClass = 'due-today';
@@ -1915,7 +1965,7 @@
 
             activeList.forEach(c => {
                 c.installments.forEach(inst => {
-                    if (inst.date === selectedCalDate) {
+                    if (normalizeAnyDateToISO(inst.date) === selectedCalDate) {
                         matched.push({ contract: c, inst });
                     }
                 });
@@ -1971,8 +2021,8 @@
                 } else {
                     const nextA = (a.installments.find(i => !i.paid) || a.installments[0]);
                     const nextB = (b.installments.find(i => !i.paid) || b.installments[0]);
-                    const dA = nextA ? nextA.date : '9999-99-99';
-                    const dB = nextB ? nextB.date : '9999-99-99';
+                    const dA = nextA ? normalizeAnyDateToISO(nextA.date) : '9999-99-99';
+                    const dB = nextB ? normalizeAnyDateToISO(nextB.date) : '9999-99-99';
                     return sortAsc ? dA.localeCompare(dB) : dB.localeCompare(dA);
                 }
             });
@@ -2080,7 +2130,7 @@
                 const res = await fetch(GAS_WEB_APP_URL);
                 const data = await res.json();
                 if (data && Array.isArray(data.contracts)) {
-                    contracts = data.contracts;
+                    contracts = sanitizeContractsList(data.contracts);
                     saveLocal();
                     refreshAllViews();
                     if (!silent) showToast(`ดึงข้อมูลจากชีทสำเร็จ (${contracts.length} สัญญา)`);
