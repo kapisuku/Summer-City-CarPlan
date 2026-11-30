@@ -1,0 +1,2130 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบแจ้งเตือนและจัดการสัญญาผ่อนรถ - Summer City</title>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #fdfaf6;
+            --card-bg: #ffffff;
+            --text-main: #2b3a42;
+            --text-muted: #798d96;
+            --accent-orange: #ff7e67;
+            --accent-orange-light: #ff9a76;
+            --accent-green: #4a9e86;
+            --accent-yellow: #d68a00;
+            --accent-red: #e74c3c;
+            --border-color: #f1eae1;
+            --sidebar-width: 260px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Prompt', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* ================= SIDEBAR ================= */
+        .sidebar {
+            width: var(--sidebar-width);
+            background-color: var(--card-bg);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            z-index: 100;
+            transition: transform 0.3s ease;
+            box-shadow: 4px 0 25px rgba(0,0,0,0.02);
+        }
+
+        .sidebar-header {
+            background: linear-gradient(135deg, var(--accent-orange-light) 0%, var(--accent-orange) 100%);
+            color: white;
+            padding: 25px 20px;
+            text-align: center;
+        }
+
+        .sidebar-header h2 {
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        .sidebar-header p {
+            font-size: 12px;
+            opacity: 0.92;
+            margin-top: 4px;
+            font-weight: 300;
+        }
+
+        .nav-menu {
+            padding: 20px 12px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            border-radius: 12px;
+            color: var(--text-main);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: 1px solid transparent;
+        }
+
+        .nav-item:hover {
+            background-color: #fff7f5;
+            color: var(--accent-orange);
+        }
+
+        .nav-item.active {
+            background-color: #fff3f0;
+            color: var(--accent-orange);
+            border-color: #ffe0d9;
+            font-weight: 600;
+        }
+
+        .badge {
+            background-color: var(--accent-orange);
+            color: white;
+            font-size: 11px;
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-weight: 600;
+        }
+
+        .badge.green { background-color: var(--accent-green); }
+        .badge.red { background-color: var(--accent-red); }
+
+        .sidebar-footer {
+            padding: 15px 20px;
+            border-top: 1px solid var(--border-color);
+            font-size: 12px;
+            color: var(--text-muted);
+            text-align: center;
+            line-height: 1.6;
+        }
+
+        /* ================= MAIN CONTENT ================= */
+        .main-wrapper {
+            flex: 1;
+            margin-left: var(--sidebar-width);
+            padding: 30px 40px;
+            max-width: calc(100% - var(--sidebar-width));
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .page-title-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .mobile-toggle {
+            display: none;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            padding: 8px 12px;
+            border-radius: 10px;
+            font-size: 18px;
+            cursor: pointer;
+        }
+
+        .page-title {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .top-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        /* Filter Toggle Switch */
+        .filter-switch-box {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--card-bg);
+            padding: 8px 16px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            font-size: 13px;
+            font-weight: 500;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.02);
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 42px;
+            height: 22px;
+        }
+
+        .switch input { opacity: 0; width: 0; height: 0; }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #dce1e5;
+            transition: .3s;
+            border-radius: 34px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .3s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider { background-color: var(--accent-green); }
+        input:checked + .slider:before { transform: translateX(20px); }
+
+        /* Buttons */
+        .btn {
+            padding: 10px 18px;
+            border-radius: 12px;
+            border: none;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-orange-light) 0%, var(--accent-orange) 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(255, 126, 103, 0.25);
+        }
+
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(255, 126, 103, 0.35); }
+
+        .btn-green {
+            background-color: var(--accent-green);
+            color: white;
+        }
+        .btn-green:hover { background-color: #3e8a74; }
+
+        .btn-danger-outline {
+            background-color: #fff8f7;
+            border: 1px solid #f7c5be;
+            color: var(--accent-red);
+        }
+        .btn-danger-outline:hover { background-color: #ffe8e5; }
+
+        .btn-outline {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+        }
+        .btn-outline:hover { border-color: var(--accent-orange); color: var(--accent-orange); }
+
+        .btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 8px; }
+
+        /* ================= VIEWS ================= */
+        .view-section { display: none; animation: fadeIn 0.3s ease; }
+        .view-section.active { display: block; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ================= TODAY CARDS ================= */
+        .today-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(490px, 1fr));
+            gap: 22px;
+        }
+
+        .contract-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 18px;
+            padding: 22px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.03);
+            position: relative;
+            transition: all 0.2s ease;
+        }
+
+        .contract-card:hover {
+            border-color: #e4d8ca;
+            box-shadow: 0 10px 35px rgba(0,0,0,0.06);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            padding-bottom: 14px;
+            border-bottom: 1px dashed var(--border-color);
+            margin-bottom: 14px;
+            gap: 10px;
+        }
+
+        .header-top-badges {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .sm-code {
+            display: inline-block;
+            background: #fff3f0;
+            color: var(--accent-orange);
+            font-weight: 700;
+            font-size: 15px;
+            padding: 4px 12px;
+            border-radius: 8px;
+            border: 1px solid #ffd8d0;
+        }
+
+        .status-tag {
+            font-size: 12px;
+            font-weight: 600;
+            padding: 3px 9px;
+            border-radius: 8px;
+        }
+
+        .status-tag.ok { background: #e6f7f1; color: var(--accent-green); }
+        .status-tag.warn { background: #fff4e5; color: var(--accent-yellow); }
+        .status-tag.err { background: #ffeaea; color: var(--accent-red); }
+
+        .car-info {
+            font-size: 17px;
+            font-weight: 600;
+            color: var(--text-main);
+            margin-top: 8px;
+        }
+
+        .sub-meta-info {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        .header-right-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+
+        .watch-toggle-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 6px 11px;
+            border-radius: 9px;
+            border: 1px solid var(--border-color);
+            background: #faf7f2;
+            color: var(--text-muted);
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        .watch-toggle-label.watched {
+            background: #e6f7f1;
+            border-color: #b7e4d4;
+            color: var(--accent-green);
+        }
+
+        .watch-toggle-label input {
+            accent-color: var(--accent-green);
+            width: 14px;
+            height: 14px;
+            cursor: pointer;
+        }
+
+        .pending-money-alert {
+            background: #fff6e5;
+            border: 1px solid #f7d58b;
+            color: #9c5d00;
+            padding: 9px 13px;
+            border-radius: 10px;
+            font-size: 12.5px;
+            font-weight: 500;
+            margin-bottom: 14px;
+        }
+
+        .parties-box {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            background: #faf7f2;
+            padding: 12px 15px;
+            border-radius: 12px;
+            font-size: 13px;
+            margin-bottom: 15px;
+        }
+
+        .party-label { color: var(--text-muted); font-size: 11px; }
+        .party-val { font-weight: 500; color: var(--text-main); margin-top: 2px; }
+
+        /* Installments Chain */
+        .installments-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .inst-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 9px 12px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            font-size: 13px;
+            background: #fff;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .inst-row.is-today {
+            background: #f4fbf8;
+            border-color: #bfe6d8;
+        }
+
+        .inst-info strong { color: var(--text-main); }
+        .inst-date { color: var(--text-muted); font-size: 12px; margin-left: 6px; }
+
+        .inst-checks {
+            display: flex;
+            gap: 6px;
+        }
+
+        .chk-pill {
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            border: 1px solid #dce1e5;
+            background: #f8f9fa;
+            color: var(--text-muted);
+            transition: all 0.2s;
+            user-select: none;
+        }
+
+        .chk-pill.paid-active {
+            background: #e6f7f1;
+            border-color: var(--accent-green);
+            color: var(--accent-green);
+        }
+
+        .chk-pill.sent-active {
+            background: #fff4e5;
+            border-color: var(--accent-yellow);
+            color: var(--accent-yellow);
+        }
+
+        .card-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 12px;
+            border-top: 1px solid var(--border-color);
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .footer-right-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-left: auto;
+        }
+
+        /* ================= DATATABLE ================= */
+        .table-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 18px;
+            padding: 24px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.03);
+        }
+
+        .table-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .search-input {
+            padding: 10px 16px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            width: 320px;
+            max-width: 100%;
+            font-size: 14px;
+            outline: none;
+            background: #fdfaf6;
+        }
+
+        .search-input:focus { border-color: var(--accent-orange); background: #fff; }
+
+        .table-responsive {
+            overflow-x: auto;
+            min-height: 280px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13.5px;
+        }
+
+        th {
+            background-color: #faf7f2;
+            color: var(--text-muted);
+            font-weight: 600;
+            text-align: left;
+            padding: 14px 12px;
+            border-bottom: 2px solid var(--border-color);
+            cursor: pointer;
+            user-select: none;
+            white-space: nowrap;
+        }
+
+        th:hover { color: var(--accent-orange); }
+
+        td {
+            padding: 14px 12px;
+            border-bottom: 1px solid var(--border-color);
+            vertical-align: top;
+        }
+
+        tr:hover td { background-color: #fffcf9; }
+
+        .inst-chain-inline {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            align-items: center;
+        }
+
+        .inst-chip {
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 12px;
+            border: 1px solid var(--border-color);
+            background: #faf7f2;
+            white-space: nowrap;
+        }
+
+        .inst-chip.done {
+            background: #e6f7f1;
+            border-color: #b7e4d4;
+            color: #2c7a63;
+        }
+
+        .inst-chip.partial {
+            background: #fff8e6;
+            border-color: #f5d78e;
+            color: #b57400;
+        }
+
+        .pagination {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 20px;
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        /* ================= CALENDAR ================= */
+        .calendar-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 18px;
+            padding: 24px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.03);
+        }
+
+        .cal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .cal-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 8px;
+        }
+
+        .cal-day-name {
+            text-align: center;
+            font-weight: 600;
+            font-size: 13px;
+            color: var(--text-muted);
+            padding: 8px 0;
+        }
+
+        .cal-cell {
+            min-height: 105px;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 8px;
+            background: #fff;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .cal-cell:hover { border-color: var(--accent-orange); background: #fffcf9; }
+        .cal-cell.empty { background: #faf8f5; cursor: default; border-color: transparent; }
+        .cal-cell.today { border: 2px solid var(--accent-orange); background: #fff9f7; }
+        .cal-cell.selected { box-shadow: 0 0 0 2px var(--accent-green); }
+
+        .cal-date-num {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-main);
+            margin-bottom: 2px;
+        }
+
+        .cal-tag {
+            font-size: 11px;
+            padding: 2px 6px;
+            border-radius: 5px;
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .cal-tag.due-today { background: #ffe4de; color: #d94326; }
+        .cal-tag.upcoming { background: #fff4db; color: #b87400; }
+        .cal-tag.paid { background: #e3f6ef; color: #2f7d66; }
+
+        /* ================= MODAL ================= */
+        .modal-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(43, 58, 66, 0.45);
+            backdrop-filter: blur(3px);
+            z-index: 200;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .modal-backdrop.show { display: flex; animation: fadeIn 0.2s ease; }
+
+        .modal-box {
+            background: var(--card-bg);
+            border-radius: 20px;
+            width: 100%;
+            max-width: 640px;
+            max-height: 92vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.15);
+            border: 1px solid var(--border-color);
+        }
+
+        .modal-header {
+            background: linear-gradient(135deg, var(--accent-orange-light) 0%, var(--accent-orange) 100%);
+            color: white;
+            padding: 20px 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-header.danger-header {
+            background: linear-gradient(135deg, #ff7661 0%, #d94326 100%);
+        }
+
+        .modal-header h3 { font-size: 18px; font-weight: 600; }
+
+        .modal-close {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        .modal-body { padding: 22px 25px; }
+
+        .form-grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .form-grid-3 {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 12px;
+        }
+
+        .form-group { margin-bottom: 12px; }
+        .form-group label {
+            display: block;
+            font-size: 12.5px;
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: var(--text-main);
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 9px 12px;
+            border-radius: 10px;
+            border: 1px solid #dcd4ca;
+            font-size: 13.5px;
+            outline: none;
+            background: #fff;
+        }
+
+        .form-control:focus { border-color: var(--accent-orange); }
+
+        textarea.form-control {
+            min-height: 220px;
+            resize: vertical;
+            line-height: 1.5;
+        }
+
+        .modal-footer {
+            padding: 15px 25px 22px;
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            border-top: 1px solid var(--border-color);
+            flex-wrap: wrap;
+        }
+
+        /* ================= TOAST NOTIFICATION (มุมซ้ายล่าง) ================= */
+        .toast-container {
+            position: fixed;
+            bottom: 24px;
+            left: 24px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            pointer-events: none;
+        }
+
+        .toast {
+            background: var(--card-bg);
+            color: var(--text-main);
+            padding: 14px 20px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.12);
+            border-left: 5px solid var(--accent-green);
+            font-size: 14px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 280px;
+            max-width: 400px;
+            animation: slideInLeft 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            pointer-events: auto;
+        }
+
+        .toast.error { border-left-color: var(--accent-red); }
+        .toast.warning { border-left-color: var(--accent-yellow); }
+
+        @keyframes slideInLeft {
+            from { opacity: 0; transform: translateX(-40px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        /* ================= RESPONSIVE ================= */
+        @media (max-width: 900px) {
+            .sidebar { transform: translateX(-100%); }
+            .sidebar.open { transform: translateX(0); }
+            .main-wrapper { margin-left: 0; max-width: 100%; padding: 20px; }
+            .mobile-toggle { display: inline-block; }
+            .today-grid { grid-template-columns: 1fr; }
+            .cal-cell { min-height: 75px; padding: 4px; }
+            .form-grid-2, .form-grid-3 { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <h2>🌴 SUMMER CITY</h2>
+            <p>ระบบจัดการสัญญาผ่อนรถอู่</p>
+        </div>
+        <nav class="nav-menu">
+            <div class="nav-item active" onclick="switchView('today', this)">
+                <span>🔔 เคสวันนี้ & แจ้งเตือน</span>
+                <span class="badge" id="badge-today">0</span>
+            </div>
+            <div class="nav-item" onclick="switchView('calendar', this)">
+                <span>📅 ปฏิทินรายเดือน</span>
+            </div>
+            <div class="nav-item" onclick="switchView('all', this)">
+                <span>📋 ตารางสัญญาทั้งหมด</span>
+                <span class="badge green" id="badge-all">0</span>
+            </div>
+            <div class="nav-item" onclick="switchView('closed', this)">
+                <span>✅ ห้องจบสัญญา</span>
+                <span class="badge green" id="badge-closed">0</span>
+            </div>
+            <div class="nav-item" onclick="switchView('defaulted', this)">
+                <span>🚨 ห้องผิดสัญญา</span>
+                <span class="badge red" id="badge-defaulted">0</span>
+            </div>
+        </nav>
+        <div class="sidebar-footer">
+            ฐานข้อมูล: Google Sheets<br>
+            <span id="sync-status" style="color: var(--accent-green);">● พร้อมซิงค์ข้อมูล</span>
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-wrapper">
+        <div class="top-bar">
+            <div class="page-title-group">
+                <button class="mobile-toggle" onclick="toggleSidebar()">☰</button>
+                <h1 class="page-title" id="current-page-title">🔔 เคสครบกำหนดวันนี้ & แจ้งเตือน</h1>
+            </div>
+
+            <div class="top-actions">
+                <div class="filter-switch-box" title="ซ่อนสัญญาที่ไม่ได้ติ๊กดูแล">
+                    <span>👁️ โชว์เฉพาะที่ดูแล</span>
+                    <label class="switch">
+                        <input type="checkbox" id="toggle-my-contracts" onchange="toggleMyFilter()">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+                <button class="btn btn-outline" onclick="syncFromGoogleSheet()">🔄 ดึงข้อมูลจากชีท</button>
+                <button class="btn btn-outline" onclick="openCreateContractModal(true)">✍️ กรอกเอง</button>
+                <button class="btn btn-primary" onclick="openPasteModal()">📋 วางข้อความสัญญาใหม่</button>
+            </div>
+        </div>
+
+        <!-- 1. VIEW: เคสวันนี้ & แจ้งเตือน -->
+        <section id="view-today" class="view-section active">
+            <div id="today-cards-container" class="today-grid"></div>
+        </section>
+
+        <!-- 2. VIEW: ปฏิทินรายเดือน -->
+        <section id="view-calendar" class="view-section">
+            <div class="calendar-card">
+                <div class="cal-header">
+                    <button class="btn btn-outline btn-sm" onclick="changeMonth(-1)">◀ เดือนก่อน</button>
+                    <h2 id="cal-month-label" style="font-size: 18px; color: var(--text-main);">พฤศจิกายน 2026</h2>
+                    <button class="btn btn-outline btn-sm" onclick="changeMonth(1)">เดือนถัดไป ▶</button>
+                </div>
+                <div style="display:flex; gap:15px; font-size:12px; margin-bottom:15px; flex-wrap:wrap;">
+                    <span><span class="cal-tag due-today">SMxxxx</span> ครบกำหนดวันนี้ / ค้างชำระ / รอส่งเงิน</span>
+                    <span><span class="cal-tag upcoming">SMxxxx</span> งวดล่วงหน้า</span>
+                    <span><span class="cal-tag paid">SMxxxx</span> จ่ายแล้ว</span>
+                </div>
+                <div class="cal-grid" id="calendar-grid"></div>
+            </div>
+
+            <div id="calendar-day-detail" style="margin-top: 25px;"></div>
+        </section>
+
+        <!-- 3. VIEW: ตารางสัญญาทั้งหมด -->
+        <section id="view-all" class="view-section">
+            <div class="table-card">
+                <div class="table-controls">
+                    <input type="text" id="search-all" class="search-input" placeholder="🔍 ค้นหา SMxxxx, ทะเบียน, รุ่นรถ, ชื่อ..." oninput="renderAllTable()">
+                    <div style="display:flex; gap:8px;">
+                        <button class="btn btn-outline btn-sm" onclick="sortTable('code')">เรียงตามรหัส SM ⇅</button>
+                        <button class="btn btn-outline btn-sm" onclick="sortTable('nextDate')">เรียงตามวันครบกำหนด ⇅</button>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="width: 90px; text-align:center;">ดูแลสัญญา</th>
+                                <th>รหัสสัญญา</th>
+                                <th>รุ่นรถ - ทะเบียน</th>
+                                <th>งวดทั้งหมด (จากตารางงวดชำระ)</th>
+                                <th>คู่สัญญา (เจ้าของ / คนผ่อน)</th>
+                                <th>ส่งรถ / ส่งเงิน</th>
+                                <th style="text-align:right;">แก้ไข / ลบ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-all"></tbody>
+                    </table>
+                </div>
+                <div class="pagination" id="pagination-all"></div>
+            </div>
+        </section>
+
+        <!-- 4. VIEW: ห้องจบสัญญา -->
+        <section id="view-closed" class="view-section">
+            <div class="table-card">
+                <div class="table-controls">
+                    <input type="text" id="search-closed" class="search-input" placeholder="🔍 ค้นหาเคสจบสัญญา..." oninput="renderClosedTable()">
+                </div>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>รหัสสัญญา</th>
+                                <th>รุ่นรถ - ทะเบียน</th>
+                                <th>สรุปงวดทั้งหมด</th>
+                                <th>คู่สัญญา</th>
+                                <th style="text-align:right;">จัดการ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-closed"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. VIEW: ห้องผิดสัญญา -->
+        <section id="view-defaulted" class="view-section">
+            <div class="table-card">
+                <div class="table-controls">
+                    <input type="text" id="search-defaulted" class="search-input" placeholder="🔍 ค้นหาเคสผิดสัญญา..." oninput="renderDefaultedTable()">
+                </div>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>รหัสสัญญา</th>
+                                <th>รุ่นรถ - ทะเบียน</th>
+                                <th>งวดที่ค้าง / ทั้งหมด</th>
+                                <th>คู่สัญญา (เบอร์ติดต่อ)</th>
+                                <th style="text-align:right;">จัดการ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-defaulted"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ================= MODAL 0: วางข้อความสัญญาเพื่อแกะข้อมูลไปหน้าตรวจสอบ ================= -->
+    <div class="modal-backdrop" id="modal-paste-contract">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3>📋 วางข้อความสัญญาเพื่อสแกนข้อมูล</h3>
+                <button class="modal-close" onclick="closeModal('modal-paste-contract')">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>วางข้อความสัญญาฉบับเต็มลงช่องด้านล่าง (ระบบจะแกะเข้าฟอร์มให้เช็คก่อนบันทึก)</label>
+                    <textarea id="raw-contract-paste" class="form-control" placeholder="⚖️ สัญญาผ่อนรถ ⚖️
+🔖 รหัสผ่อนรถ : SM0053
+⏰ วัน-เวลาที่ทำสัญญา : 16/11/2026 เวลา 23:50 น.
+..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" onclick="closeModal('modal-paste-contract')">ยกเลิก</button>
+                <button class="btn btn-primary" onclick="scanContractToReviewModal()">✨ สแกนข้อมูลไปหน้าตรวจสอบ</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL 1: ยืนยันรหัสสัญญา / ลบสัญญา ================= -->
+    <div class="modal-backdrop" id="modal-confirm">
+        <div class="modal-box" style="max-width: 430px;">
+            <div class="modal-header" id="confirm-modal-header">
+                <h3 id="confirm-modal-title">🔒 ยืนยันรหัสสัญญา</h3>
+                <button class="modal-close" onclick="closeModal('modal-confirm')">✕</button>
+            </div>
+            <div class="modal-body">
+                <p id="confirm-action-desc" style="font-size: 14px; margin-bottom: 14px; line-height: 1.5;"></p>
+                <div style="background: #fffbf0; border: 1px solid #f9e79f; padding: 10px 14px; border-radius: 10px; margin-bottom: 15px; font-size: 13px;">
+                    กรุณาพิมพ์รหัสสัญญา <strong id="confirm-target-code" style="color: var(--accent-orange); font-size: 15px;">SMxxxx</strong> เพื่อยืนยันป้องกันการกดผิดเคส
+                </div>
+                <div class="form-group">
+                    <label>กรอกรหัสสัญญา (SMxxxx)</label>
+                    <input type="text" id="confirm-input-code" class="form-control" placeholder="พิมพ์รหัสสัญญาที่นี่..." onkeyup="if(event.key==='Enter') executeConfirmedAction()">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" onclick="closeModal('modal-confirm')">ยกเลิก</button>
+                <button class="btn btn-primary" id="confirm-submit-btn" onclick="executeConfirmedAction()">ยืนยันทำรายการ</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL 2: แก้ไขวันงวด & ติ๊กสถานะ (รูปแบบ วว/ดด/ปป และยอดเงินมีลูกน้ำ) ================= -->
+    <div class="modal-backdrop" id="modal-edit-card">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3 id="edit-card-modal-title">✏️ แก้ไขวันงวดและสถานะสัญญา</h3>
+                <button class="modal-close" onclick="closeModal('modal-edit-card')">✕</button>
+            </div>
+            <div class="modal-body" id="edit-card-modal-body"></div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" onclick="closeModal('modal-edit-card')">ยกเลิก</button>
+                <button class="btn btn-green" onclick="saveEditedCardModal()">💾 บันทึกลงชีทและหน้าเว็บ</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL 3: ตรวจสอบ / เพิ่มสัญญาใหม่ลงฐานข้อมูลชีท (รูป 1) ================= -->
+    <div class="modal-backdrop" id="modal-create-contract">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3 id="create-modal-title">➕ เพิ่มสัญญาใหม่ลงฐานข้อมูลชีท</h3>
+                <button class="modal-close" onclick="closeModal('modal-create-contract')">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label>รหัสสัญญา (เช่น SM0054)</label>
+                        <input type="text" id="new-id" class="form-control" placeholder="SM0054">
+                    </div>
+                    <div class="form-group">
+                        <label>วันที่ทำสัญญา (วว/ดด/ปป)</label>
+                        <input type="text" id="new-contract-date" class="form-control" placeholder="วว/ดด/ปป เช่น 30/11/26" onblur="this.value = normalizeShortDateInput(this.value)">
+                    </div>
+                    <div class="form-group">
+                        <label>รุ่นรถ</label>
+                        <input type="text" id="new-car-model" class="form-control" placeholder="เช่น Hypergen">
+                    </div>
+                    <div class="form-group">
+                        <label>ทะเบียนรถ</label>
+                        <input type="text" id="new-plate" class="form-control" placeholder="เช่น 2LX 404">
+                    </div>
+                    <div class="form-group">
+                        <label>ชื่อเจ้าของรถ</label>
+                        <input type="text" id="new-owner-name" class="form-control" placeholder="ชื่อเจ้าของรถ">
+                    </div>
+                    <div class="form-group">
+                        <label>เบอร์เจ้าของรถ</label>
+                        <input type="text" id="new-owner-phone" class="form-control" placeholder="เบอร์โทร">
+                    </div>
+                    <div class="form-group">
+                        <label>ชื่อคนผ่อน</label>
+                        <input type="text" id="new-renter-name" class="form-control" placeholder="ชื่อคนผ่อน">
+                    </div>
+                    <div class="form-group">
+                        <label>เบอร์คนผ่อน</label>
+                        <input type="text" id="new-renter-phone" class="form-control" placeholder="เบอร์โทร">
+                    </div>
+                </div>
+
+                <!-- แยก 3 ช่อง: ยอดรวม / มัดจำ / คงเหลือ (รูป 2) และจัดรูปแบบตัวเลขใส่ลูกน้ำอัตโนมัติ (รูป 4) -->
+                <div class="form-grid-3">
+                    <div class="form-group">
+                        <label>ราคาซื้อขายรวม</label>
+                        <input type="text" id="new-total-price" class="form-control" placeholder="เช่น 5,000,000" onblur="this.value = formatMoneyValue(this.value)">
+                    </div>
+                    <div class="form-group">
+                        <label>เงินมัดจำ</label>
+                        <input type="text" id="new-deposit" class="form-control" placeholder="เช่น 1,000,000" onblur="this.value = formatMoneyValue(this.value)">
+                    </div>
+                    <div class="form-group">
+                        <label>ยอดคงเหลือ</label>
+                        <input type="text" id="new-remaining" class="form-control" placeholder="เช่น 4,000,000" onblur="this.value = formatMoneyValue(this.value)">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>ชื่อคนทำสัญญา / หมายเหตุ</label>
+                    <input type="text" id="new-note" class="form-control" placeholder="หมายเหตุเพิ่มเติม (ถ้ามี)">
+                </div>
+
+                <div style="margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--border-color);">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                        <strong style="font-size:13.5px;">🗓️ รายการงวดชำระ (ลงแท็บ "ตารางงวดชำระ")</strong>
+                        <button type="button" class="btn btn-outline btn-sm" onclick="addNewFormInstallmentRow()">+ เพิ่มงวด</button>
+                    </div>
+                    <div id="new-installments-container" style="display:flex; flex-direction:column; gap:8px;"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" onclick="closeModal('modal-create-contract')">ยกเลิก</button>
+                <button class="btn btn-primary" onclick="submitCreateContract()">💾 บันทึกลงชีท</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST CONTAINER (มุมซ้ายล่าง) -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <script>
+        // =====================================================================
+        // ใส่ลิงก์ Web App URL จาก Google Apps Script ของชีทใหม่ตรงนี้
+        // =====================================================================
+        const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyq6oGVIyJgIDM0NHUbg51qgjMSqx196_vvF91jsFhxvir9hA0V38QFMjOn3yZtW6gH/exec';
+
+        const nowObj = new Date();
+        const TODAY_STR = `${nowObj.getFullYear()}-${String(nowObj.getMonth() + 1).padStart(2, '0')}-${String(nowObj.getDate()).padStart(2, '0')}`;
+
+        // แปลงตัวเลขหรือหน่วย M/K เช่น 1m, 5M, 25000000 -> "1,000,000", "5,000,000", "25,000,000"
+        function formatMoneyValue(val) {
+            if (val === null || val === undefined) return '';
+            const raw = String(val).trim();
+            if (!raw) return '';
+
+            // รองรับ 1M / 1.5m / 500K
+            const unitMatch = raw.replace(/,/g, '').match(/^(\d+(?:\.\d+)?)\s*([mk])$/i);
+            if (unitMatch) {
+                const num = parseFloat(unitMatch[1]);
+                const mult = unitMatch[2].toLowerCase() === 'm' ? 1000000 : 1000;
+                return Math.round(num * mult).toLocaleString('en-US');
+            }
+
+            // กรณีเป็นตัวเลขล้วนหรือมีลูกน้ำปนอยู่
+            const numericClean = raw.replace(/,/g, '');
+            if (/^\d+(?:\.\d+)?$/.test(numericClean)) {
+                return Number(numericClean).toLocaleString('en-US');
+            }
+
+            // กรณีมีตัวเลขปนข้อความ ให้ใส่ลูกน้ำให้ชุดตัวเลข 4 หลักขึ้นไป
+            return raw.replace(/\d{4,}/g, m => Number(m).toLocaleString('en-US'));
+        }
+
+        // ISO (YYYY-MM-DD) -> วว/ดด/ปป (เช่น 30/11/26)
+        function formatShortDate(isoDate) {
+            if (!isoDate) return '';
+            if (/^\d{1,2}\/\d{1,2}\/\d{2}$/.test(isoDate)) return isoDate;
+            const parts = String(isoDate).split('-');
+            if (parts.length !== 3) return isoDate;
+            const [y, m, d] = parts;
+            return `${d.padStart(2, '0')}/${m.padStart(2, '0')}/${y.slice(-2)}`;
+        }
+
+        // วว/ดด/ปป หรือ วว/ดด/ปปปป -> ISO (YYYY-MM-DD) สำหรับเทียบปฏิทินและส่งชีท
+        function shortDateToISO(shortOrRaw) {
+            if (!shortOrRaw) return TODAY_STR;
+            const s = String(shortOrRaw).trim();
+            if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+            const parts = s.split(/[\/\-]/);
+            if (parts.length !== 3) return TODAY_STR;
+            const d = parts[0].padStart(2, '0');
+            const m = parts[1].padStart(2, '0');
+            let y = parseInt(parts[2], 10);
+            if (y < 100) y += 2000;
+            if (y > 2500) y -= 543;
+            return `${y}-${m}-${d}`;
+        }
+
+        // จัดรูปแบบช่องกรอกวันที่ให้เป็น วว/ดด/ปป เสมอ
+        function normalizeShortDateInput(val) {
+            if (!val || !val.trim()) return formatShortDate(TODAY_STR);
+            return formatShortDate(shortDateToISO(val));
+        }
+
+        function getCarDisplay(c) {
+            return c.plate ? `${c.carModel} - ทะเบียน ${c.plate}` : (c.carModel || '-');
+        }
+
+        function isPendingMoneyAfterDelivery(contract) {
+            if (contract.status !== 'active') return false;
+            const allSent = contract.installments.length > 0 && contract.installments.every(i => i.sent);
+            return contract.carDelivered && !allSent;
+        }
+
+        function canMoveToClosed(contract) {
+            const allSent = contract.installments.length > 0 && contract.installments.every(i => i.sent);
+            return Boolean(contract.carDelivered && allSent);
+        }
+
+        function checkAutoMoveToClosed(contract) {
+            if (contract.status === 'active' && canMoveToClosed(contract)) {
+                contract.status = 'closed';
+                showToast(`🎉 ${contract.id} ส่งรถและส่งเงินครบทุกงวดแล้ว ย้ายไป "ห้องจบสัญญา" และอัปเดตชีท!`);
+            }
+        }
+
+        let contracts = JSON.parse(localStorage.getItem('sc_sheet_contracts_v3')) || [];
+        let watchedIds = JSON.parse(localStorage.getItem('sc_sheet_watched_v3')) || [];
+        let onlyMyContracts = JSON.parse(localStorage.getItem('sc_sheet_only_mine_v3')) || false;
+
+        let currentMonthDate = new Date(nowObj.getFullYear(), nowObj.getMonth(), 1);
+        let selectedCalDate = TODAY_STR;
+        let currentPage = 1;
+        const rowsPerPage = 8;
+        let sortField = 'code';
+        let sortAsc = true;
+
+        let pendingAction = null;
+        let draftEditContract = null;
+
+        // ================= INITIALIZATION =================
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('toggle-my-contracts').checked = onlyMyContracts;
+            refreshAllViews();
+            syncFromGoogleSheet(true);
+        });
+
+        function saveLocal() {
+            localStorage.setItem('sc_sheet_contracts_v3', JSON.stringify(contracts));
+            localStorage.setItem('sc_sheet_watched_v3', JSON.stringify(watchedIds));
+            localStorage.setItem('sc_sheet_only_mine_v3', JSON.stringify(onlyMyContracts));
+        }
+
+        // ================= TOAST NOTIFICATION (มุมซ้ายล่าง) =================
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            const icon = type === 'error' ? '❌' : (type === 'warning' ? '⚠️' : '✅');
+            toast.innerHTML = `<span>${icon}</span> <div>${message}</div>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(-30px)';
+                toast.style.transition = 'all 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3400);
+        }
+
+        // ================= NAVIGATION & WATCH FILTER =================
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('open');
+        }
+
+        function switchView(viewName, el) {
+            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+            if (el) el.classList.add('active');
+
+            document.querySelectorAll('.view-section').forEach(sec => sec.classList.remove('active'));
+            document.getElementById(`view-${viewName}`).classList.add('active');
+
+            const titles = {
+                today: '🔔 เคสครบกำหนดวันนี้ & แจ้งเตือน',
+                calendar: '📅 ปฏิทินรายเดือน',
+                all: '📋 ตารางสัญญาทั้งหมด',
+                closed: '✅ ห้องจบสัญญา',
+                defaulted: '🚨 ห้องผิดสัญญา (เลยกำหนดชำระ)'
+            };
+            document.getElementById('current-page-title').innerText = titles[viewName];
+
+            if (window.innerWidth <= 900) {
+                document.getElementById('sidebar').classList.remove('open');
+            }
+            refreshAllViews();
+        }
+
+        function toggleMyFilter() {
+            onlyMyContracts = document.getElementById('toggle-my-contracts').checked;
+            saveLocal();
+            refreshAllViews();
+            showToast(onlyMyContracts ? 'แสดงเฉพาะสัญญาที่คุณติ๊กดูแล' : 'แสดงสัญญาทั้งหมดในชีท');
+        }
+
+        function toggleWatch(id) {
+            if (watchedIds.includes(id)) {
+                watchedIds = watchedIds.filter(item => item !== id);
+                showToast(`ยกเลิกการดูแลสัญญา ${id} แล้ว`, 'warning');
+            } else {
+                watchedIds.push(id);
+                showToast(`ติ๊กดูแลสัญญา ${id} แล้ว`);
+            }
+            saveLocal();
+            refreshAllViews();
+        }
+
+        function getFilteredContracts(status = 'active') {
+            return contracts.filter(c => {
+                if (c.status !== status) return false;
+                if (onlyMyContracts && status === 'active' && !watchedIds.includes(c.id)) return false;
+                return true;
+            });
+        }
+
+        function refreshAllViews() {
+            updateBadges();
+            renderTodayCards();
+            renderCalendar();
+            renderAllTable();
+            renderClosedTable();
+            renderDefaultedTable();
+        }
+
+        function updateBadges() {
+            const activeList = getFilteredContracts('active');
+            const alertTodayCount = activeList.filter(c =>
+                c.installments.some(i => i.date === TODAY_STR) || isPendingMoneyAfterDelivery(c)
+            ).length;
+
+            document.getElementById('badge-today').innerText = alertTodayCount;
+            document.getElementById('badge-all').innerText = activeList.length;
+            document.getElementById('badge-closed').innerText = contracts.filter(c => c.status === 'closed').length;
+            document.getElementById('badge-defaulted').innerText = contracts.filter(c => c.status === 'defaulted').length;
+        }
+
+        // ================= SCAN CONTRACT TEXT -> REVIEW MODAL (รูป 1) =================
+        function openPasteModal() {
+            document.getElementById('raw-contract-paste').value = '';
+            document.getElementById('modal-paste-contract').classList.add('show');
+            setTimeout(() => document.getElementById('raw-contract-paste').focus(), 100);
+        }
+
+        function scanContractToReviewModal() {
+            const raw = document.getElementById('raw-contract-paste').value.trim();
+            if (!raw) {
+                showToast('กรุณาวางข้อความสัญญาก่อนสแกน', 'error');
+                return;
+            }
+
+            const smMatch = raw.match(/SM\d+/i);
+            const id = smMatch ? smMatch[0].toUpperCase() : '';
+
+            const cDateMatch = raw.match(/วัน-เวลาที่ทำสัญญา\s*[:：]\s*(\d{1,2}\/\d{1,2}\/\d{2,4})/i) ||
+                               raw.match(/วันที่ทำสัญญา\s*[:：]\s*(\d{1,2}\/\d{1,2}\/\d{2,4})/i);
+            const contractDateShort = cDateMatch ? formatShortDate(shortDateToISO(cDateMatch[1])) : formatShortDate(TODAY_STR);
+
+            const modelMatch = raw.match(/รุ่นรถ\s*[:：]\s*(.+)/i);
+            const plateMatch = raw.match(/ทะเบียนรถ\s*[:：]?\s*(.+)/i);
+            const carModel = modelMatch ? modelMatch[1].trim() : '';
+            const plate = plateMatch ? plateMatch[1].trim() : '';
+
+            // แยกชื่อเจ้าของรถ กับ เบอร์โทร
+            let ownerName = '';
+            let ownerPhone = '';
+            const ownerLineMatch = raw.match(/(?:ชื่อเจ้าของรถ|เจ้าของรถ)\s*[:：]\s*(.+)/i);
+            if (ownerLineMatch) {
+                const line = ownerLineMatch[1].trim();
+                const phoneM = line.match(/เบอร์\s*[:：]?\s*(\d+)/i);
+                if (phoneM) ownerPhone = phoneM[1].trim();
+                ownerName = line.replace(/^ชื่อ\s*/i, '').replace(/📱.*$/, '').replace(/เบอร์\s*[:：]?\s*\d+.*$/i, '').trim();
+            }
+
+            // แยกชื่อคนผ่อน กับ เบอร์โทร
+            let renterName = '';
+            let renterPhone = '';
+            const renterLineMatch = raw.match(/(?:ชื่อผู้ซื้อ\s*\(คนผ่อน\)|ชื่อผู้ซื้อ|คนผ่อน)\s*[:：]\s*(.+)/i);
+            if (renterLineMatch) {
+                const line = renterLineMatch[1].trim();
+                const phoneM = line.match(/เบอร์\s*[:：]?\s*(\d+)/i);
+                if (phoneM) renterPhone = phoneM[1].trim();
+                renterName = line.replace(/^ชื่อ\s*/i, '').replace(/📱.*$/, '').replace(/เบอร์\s*[:：]?\s*\d+.*$/i, '').trim();
+            }
+
+            // แยกยอดรวม / เงินมัดจำ / ยอดคงเหลือ พร้อมแปลง M เป็นตัวเลขมีลูกน้ำ
+            const totalMatch = raw.match(/ราคาซื้อขายรวม\s*[:：]\s*([^\s\n(]+)/i);
+            const depositMatch = raw.match(/เงินมัดจำ\s*[:：]\s*([^\s\n(]+)/i);
+            const remainMatch = raw.match(/ยอดคงเหลือ\s*[:：]\s*([^\s\n(]+)/i);
+
+            const totalPrice = totalMatch ? formatMoneyValue(totalMatch[1]) : '';
+            const deposit = depositMatch ? formatMoneyValue(depositMatch[1]) : '';
+            const remaining = remainMatch ? formatMoneyValue(remainMatch[1]) : '';
+
+            // แกะทุกงวด (ถ้ามี "เลื่อนเป็น วว/ดด/ปป" ให้ใช้วันเลื่อนเป็นวันครบกำหนดจ่าย)
+            const scannedInstallments = [];
+            const lines = raw.split(/\r?\n/);
+            lines.forEach(line => {
+                const m = line.match(/งวด(?:ที่)?\s*(\d+)\s*[:：]\s*จ่ายวันที่\s*(\d{1,2}\/\d{1,2}\/\d{2,4})\s*\(ยอด\s*([^)]+)\)(.*)/i);
+                if (m) {
+                    const origDateStr = m[2].trim();
+                    const amtStr = formatMoneyValue(m[3].trim());
+                    const rest = (m[4] || '').trim();
+                    const postponeMatch = rest.match(/เลื่อนเป็น\s*(\d{1,2}\/\d{1,2}\/\d{2,4})/i);
+                    const finalDateShort = formatShortDate(shortDateToISO(postponeMatch ? postponeMatch[1] : origDateStr));
+
+                    scannedInstallments.push({
+                        dateShort: finalDateShort,
+                        amount: amtStr
+                    });
+                }
+            });
+
+            closeModal('modal-paste-contract');
+            openCreateContractModal(false, {
+                id,
+                contractDateShort,
+                carModel,
+                plate,
+                ownerName,
+                ownerPhone,
+                renterName,
+                renterPhone,
+                totalPrice,
+                deposit,
+                remaining,
+                note: '',
+                installments: scannedInstallments
+            });
+
+            showToast('สแกนข้อมูลสัญญาเข้าฟอร์มแล้ว กรุณาตรวจสอบความถูกต้องก่อนกดบันทึก');
+        }
+
+        // ================= CONFIRMATION & DELETE MODAL =================
+        function requestConfirm(contractId, actionType, instIndex = null, customLabel = '', isDelete = false) {
+            const c = contracts.find(item => item.id === contractId);
+            if (!c) return;
+
+            pendingAction = { contractId, actionType, instIndex, isDelete };
+            document.getElementById('confirm-target-code').innerText = contractId;
+            document.getElementById('confirm-input-code').value = '';
+            document.getElementById('confirm-action-desc').innerHTML = `คุณกำลังจะทำรายการ: <strong>${customLabel}</strong><br>ของรถ ${getCarDisplay(c)}`;
+
+            const header = document.getElementById('confirm-modal-header');
+            const title = document.getElementById('confirm-modal-title');
+            const submitBtn = document.getElementById('confirm-submit-btn');
+
+            if (isDelete) {
+                header.classList.add('danger-header');
+                title.innerText = '🗑️ ยืนยันการลบสัญญาออกจากชีท';
+                submitBtn.className = 'btn btn-danger-outline';
+                submitBtn.innerText = 'ยืนยันลบสัญญานี้';
+            } else {
+                header.classList.remove('danger-header');
+                title.innerText = '🔒 ยืนยันรหัสสัญญา';
+                submitBtn.className = 'btn btn-primary';
+                submitBtn.innerText = 'ยืนยันทำรายการ';
+            }
+
+            document.getElementById('modal-confirm').classList.add('show');
+            setTimeout(() => document.getElementById('confirm-input-code').focus(), 100);
+        }
+
+        async function executeConfirmedAction() {
+            if (!pendingAction) return;
+            const inputVal = document.getElementById('confirm-input-code').value.trim().toUpperCase();
+
+            if (inputVal !== pendingAction.contractId.toUpperCase()) {
+                showToast(`รหัสสัญญาไม่ถูกต้อง! กรุณาพิมพ์ ${pendingAction.contractId}`, 'error');
+                return;
+            }
+
+            const { contractId, actionType, instIndex, isDelete } = pendingAction;
+
+            if (isDelete) {
+                contracts = contracts.filter(item => item.id !== contractId);
+                watchedIds = watchedIds.filter(id => id !== contractId);
+                saveLocal();
+                closeModal('modal-confirm');
+                refreshAllViews();
+                await deleteFromGoogleSheet(contractId);
+                showToast(`ลบสัญญา ${contractId} ออกจากเว็บและชีทแล้ว`, 'warning');
+                return;
+            }
+
+            const c = contracts.find(item => item.id === contractId);
+            if (!c) return;
+
+            if (actionType === 'togglePaid') {
+                c.installments[instIndex].paid = !c.installments[instIndex].paid;
+                showToast(`${c.id} งวดที่ ${c.installments[instIndex].no}: ${c.installments[instIndex].paid ? 'ติ๊กจ่ายแล้ว' : 'ยกเลิกจ่ายแล้ว'}`);
+            } else if (actionType === 'toggleSent') {
+                c.installments[instIndex].sent = !c.installments[instIndex].sent;
+                showToast(`${c.id} งวดที่ ${c.installments[instIndex].no}: ${c.installments[instIndex].sent ? 'ติ๊กส่งเงินแล้ว' : 'ยกเลิกส่งเงินแล้ว'}`);
+                checkAutoMoveToClosed(c);
+            } else if (actionType === 'toggleCar') {
+                c.carDelivered = !c.carDelivered;
+                showToast(`${c.id}: ${c.carDelivered ? 'ติ๊กส่งรถแล้ว' : 'ยกเลิกสถานะส่งรถ'}`);
+                if (c.carDelivered && !c.installments.every(i => i.sent)) {
+                    showToast(`⚠️ ${c.id} ส่งรถแล้วแต่ยังไม่ส่งเงิน ระบบจะแจ้งเตือนใหม่ทุกวัน`, 'warning');
+                }
+                checkAutoMoveToClosed(c);
+            } else if (actionType === 'reopenContract') {
+                c.status = 'active';
+                showToast(`ดึงสัญญา ${c.id} กลับมาหน้าหลักแล้ว`);
+            }
+
+            saveLocal();
+            closeModal('modal-confirm');
+            refreshAllViews();
+            await pushToGoogleSheet(c);
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('show');
+        }
+
+        // ================= MODAL แก้ไขวันงวด & สถานะ (อัปเดตลงชีทด้วย) =================
+        function openEditCardModal(contractId) {
+            const target = contracts.find(item => item.id === contractId);
+            if (!target) return;
+            draftEditContract = JSON.parse(JSON.stringify(target));
+            document.getElementById('edit-card-modal-title').innerText = `✏️ แก้ไขวันงวดและสถานะ • ${draftEditContract.id}`;
+            renderEditCardModalBody();
+            document.getElementById('modal-edit-card').classList.add('show');
+        }
+
+        function renderEditCardModalBody() {
+            const c = draftEditContract;
+            if (!c) return;
+            const isWatched = watchedIds.includes(c.id);
+            const pendingMoney = isPendingMoneyAfterDelivery(c);
+
+            const instRowsHtml = c.installments.map((inst, idx) => {
+                const isToday = inst.date === TODAY_STR;
+                const isDone = inst.paid && inst.sent;
+                const formattedAmt = formatMoneyValue(inst.amount);
+
+                return `
+                    <div class="inst-row ${isToday || isDone ? 'is-today' : ''}" style="flex-direction: column; align-items: stretch; gap: 10px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                            <div class="inst-info">
+                                <strong>งวดที่ ${inst.no} (ยอด ${formattedAmt})</strong>
+                                <span class="inst-date">กำหนด ${formatShortDate(inst.date)} ${isToday ? '🔥 วันนี้' : ''}</span>
+                            </div>
+                            <div class="inst-checks">
+                                <span class="chk-pill ${inst.paid ? 'paid-active' : ''}" onclick="draftToggleInst(${idx}, 'paid')">
+                                    ${inst.paid ? '✓ จ่ายแล้ว' : '○ จ่ายแล้ว'}
+                                </span>
+                                <span class="chk-pill ${inst.sent ? 'sent-active' : ''}" onclick="draftToggleInst(${idx}, 'sent')">
+                                    ${inst.sent ? '✓ ส่งเงินแล้ว' : '○ ส่งเงินแล้ว'}
+                                </span>
+                            </div>
+                        </div>
+                        <div class="form-grid-2" style="background:#faf7f2; padding:8px; border-radius:8px;">
+                            <div>
+                                <label style="font-size:11px; color:var(--text-muted); margin-bottom:3px; display:block;">วันครบกำหนดจ่าย (วว/ดด/ปป)</label>
+                                <input type="text" class="form-control" style="padding:6px 8px; font-size:12.5px;" value="${formatShortDate(inst.date)}" placeholder="วว/ดด/ปป" onblur="draftUpdateDate(${idx}, this.value)">
+                            </div>
+                            <div>
+                                <label style="font-size:11px; color:var(--text-muted); margin-bottom:3px; display:block;">ยอดเงินงวด</label>
+                                <input type="text" class="form-control" style="padding:6px 8px; font-size:12.5px;" value="${formattedAmt}" onblur="draftUpdateAmount(${idx}, this.value)">
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('edit-card-modal-body').innerHTML = `
+                <div class="card-header" style="margin-bottom:12px; padding-bottom:12px;">
+                    <div>
+                        <div class="header-top-badges">
+                            <span class="sm-code">${c.id}</span>
+                            <span class="status-tag ${c.carDelivered ? 'ok' : 'err'}">
+                                ${c.carDelivered ? '🚗 ส่งรถแล้ว' : '⏳ ยังไม่ส่งรถ'}
+                            </span>
+                            ${pendingMoney ? `<span class="status-tag warn">🔔 แจ้งเตือนรายวัน: รอส่งเงิน</span>` : ''}
+                        </div>
+                        <div class="car-info">${getCarDisplay(c)}</div>
+                    </div>
+                    <label class="watch-toggle-label ${isWatched ? 'watched' : ''}">
+                        <input type="checkbox" ${isWatched ? 'checked' : ''} onchange="toggleWatch('${c.id}'); renderEditCardModalBody();">
+                        ดูแลสัญญานี้
+                    </label>
+                </div>
+
+                <div class="parties-box" style="margin-bottom:14px;">
+                    <div>
+                        <div class="party-label">เจ้าของรถ</div>
+                        <div class="party-val">${c.ownerName || '-'} ${c.ownerPhone ? `📱 ${c.ownerPhone}` : ''}</div>
+                    </div>
+                    <div>
+                        <div class="party-label">คนผ่อน</div>
+                        <div class="party-val">${c.renterName || '-'} ${c.renterPhone ? `📱 ${c.renterPhone}` : ''}</div>
+                    </div>
+                </div>
+
+                <div class="installments-list" style="margin-bottom:14px;">
+                    ${instRowsHtml}
+                </div>
+
+                <div style="display:flex; justify-content:space-between; align-items:center; padding-top:10px; border-top:1px solid var(--border-color); flex-wrap:wrap; gap:8px;">
+                    <span style="font-size:12.5px; color:var(--text-muted);">สถานะการส่งมอบรถ (ช่อง N ในชีท):</span>
+                    <button type="button" class="btn btn-sm ${c.carDelivered ? 'btn-green' : 'btn-outline'}" onclick="draftToggleCar()">
+                        ${c.carDelivered ? '✓ ส่งรถแล้ว' : '🚗 ติ๊กส่งรถแล้ว'}
+                    </button>
+                </div>
+            `;
+        }
+
+        function draftToggleInst(idx, field) {
+            draftEditContract.installments[idx][field] = !draftEditContract.installments[idx][field];
+            renderEditCardModalBody();
+        }
+
+        function draftToggleCar() {
+            draftEditContract.carDelivered = !draftEditContract.carDelivered;
+            renderEditCardModalBody();
+        }
+
+        function draftUpdateDate(idx, shortDateInput) {
+            if (!shortDateInput) return;
+            draftEditContract.installments[idx].date = shortDateToISO(shortDateInput);
+            renderEditCardModalBody();
+        }
+
+        function draftUpdateAmount(idx, newAmt) {
+            draftEditContract.installments[idx].amount = formatMoneyValue(newAmt);
+            renderEditCardModalBody();
+        }
+
+        async function saveEditedCardModal() {
+            if (!draftEditContract) return;
+            const idx = contracts.findIndex(item => item.id === draftEditContract.id);
+            if (idx === -1) return;
+
+            contracts[idx] = JSON.parse(JSON.stringify(draftEditContract));
+            checkAutoMoveToClosed(contracts[idx]);
+
+            saveLocal();
+            closeModal('modal-edit-card');
+            refreshAllViews();
+            await pushToGoogleSheet(contracts[idx]);
+            showToast(`บันทึกการแก้ไขของ ${contracts[idx].id} ลงในชีทเรียบร้อยแล้ว`);
+        }
+
+        // ================= MODAL ตรวจสอบ / เพิ่มสัญญาใหม่ลงชีท (รูป 1) =================
+        function openCreateContractModal(isManual = true, prefill = null) {
+            document.getElementById('create-modal-title').innerText = isManual
+                ? '➕ เพิ่มสัญญาใหม่ลงฐานข้อมูลชีท'
+                : '🔍 ตรวจสอบข้อมูลสัญญาที่สแกนก่อนบันทึกลงชีท';
+
+            document.getElementById('new-id').value = prefill ? prefill.id : '';
+            document.getElementById('new-contract-date').value = prefill ? prefill.contractDateShort : formatShortDate(TODAY_STR);
+            document.getElementById('new-car-model').value = prefill ? prefill.carModel : '';
+            document.getElementById('new-plate').value = prefill ? prefill.plate : '';
+            document.getElementById('new-owner-name').value = prefill ? prefill.ownerName : '';
+            document.getElementById('new-owner-phone').value = prefill ? prefill.ownerPhone : '';
+            document.getElementById('new-renter-name').value = prefill ? prefill.renterName : '';
+            document.getElementById('new-renter-phone').value = prefill ? prefill.renterPhone : '';
+            document.getElementById('new-total-price').value = prefill ? prefill.totalPrice : '';
+            document.getElementById('new-deposit').value = prefill ? prefill.deposit : '';
+            document.getElementById('new-remaining').value = prefill ? prefill.remaining : '';
+            document.getElementById('new-note').value = prefill ? prefill.note : '';
+
+            const container = document.getElementById('new-installments-container');
+            container.innerHTML = '';
+
+            if (prefill && Array.isArray(prefill.installments) && prefill.installments.length > 0) {
+                prefill.installments.forEach(inst => {
+                    addNewFormInstallmentRow(inst.dateShort, inst.amount);
+                });
+            } else {
+                addNewFormInstallmentRow(formatShortDate(TODAY_STR), '');
+                addNewFormInstallmentRow(formatShortDate(TODAY_STR), '');
+            }
+
+            document.getElementById('modal-create-contract').classList.add('show');
+        }
+
+        function addNewFormInstallmentRow(defaultDateShort = formatShortDate(TODAY_STR), defaultAmt = '') {
+            const container = document.getElementById('new-installments-container');
+            const nextNo = container.children.length + 1;
+            const row = document.createElement('div');
+            row.className = 'form-grid-2';
+            row.style.background = '#faf7f2';
+            row.style.padding = '8px';
+            row.style.borderRadius = '8px';
+            row.innerHTML = `
+                <div>
+                    <label style="font-size:11px;">งวดที่ ${nextNo} - วันครบกำหนดจ่าย (วว/ดด/ปป)</label>
+                    <input type="text" class="form-control new-inst-date" value="${defaultDateShort}" placeholder="วว/ดด/ปป เช่น 30/11/26" onblur="this.value = normalizeShortDateInput(this.value)" style="padding:6px 8px; font-size:12.5px;">
+                </div>
+                <div>
+                    <label style="font-size:11px;">งวดที่ ${nextNo} - ยอดเงินงวด</label>
+                    <input type="text" class="form-control new-inst-amount" value="${formatMoneyValue(defaultAmt)}" placeholder="เช่น 2,000,000" onblur="this.value = formatMoneyValue(this.value)" style="padding:6px 8px; font-size:12.5px;">
+                </div>
+            `;
+            container.appendChild(row);
+        }
+
+        async function submitCreateContract() {
+            const id = document.getElementById('new-id').value.trim().toUpperCase();
+            if (!id) {
+                showToast('กรุณากรอกรหัสสัญญา (เช่น SM0054)', 'error');
+                return;
+            }
+
+            const dateInputs = document.querySelectorAll('.new-inst-date');
+            const amtInputs = document.querySelectorAll('.new-inst-amount');
+            const installments = [];
+
+            dateInputs.forEach((dEl, i) => {
+                const amt = formatMoneyValue(amtInputs[i].value.trim());
+                if (dEl.value.trim() || amt) {
+                    installments.push({
+                        instId: `${id}-${i + 1}`,
+                        no: i + 1,
+                        date: shortDateToISO(dEl.value.trim()),
+                        amount: amt || '0',
+                        paid: false,
+                        sent: false
+                    });
+                }
+            });
+
+            const newContract = {
+                id,
+                status: 'active',
+                creator: '',
+                contractDate: shortDateToISO(document.getElementById('new-contract-date').value.trim()),
+                carModel: document.getElementById('new-car-model').value.trim() || 'ไม่ระบุรุ่นรถ',
+                plate: document.getElementById('new-plate').value.trim(),
+                ownerName: document.getElementById('new-owner-name').value.trim(),
+                ownerPhone: document.getElementById('new-owner-phone').value.trim(),
+                renterName: document.getElementById('new-renter-name').value.trim(),
+                renterPhone: document.getElementById('new-renter-phone').value.trim(),
+                totalPrice: formatMoneyValue(document.getElementById('new-total-price').value.trim()),
+                deposit: formatMoneyValue(document.getElementById('new-deposit').value.trim()),
+                remaining: formatMoneyValue(document.getElementById('new-remaining').value.trim()),
+                carDelivered: false,
+                note: document.getElementById('new-note').value.trim(),
+                installments
+            };
+
+            const existingIdx = contracts.findIndex(c => c.id === id);
+            if (existingIdx >= 0) contracts[existingIdx] = newContract;
+            else contracts.unshift(newContract);
+
+            if (!watchedIds.includes(id)) watchedIds.push(id);
+
+            saveLocal();
+            closeModal('modal-create-contract');
+            refreshAllViews();
+            await pushToGoogleSheet(newContract);
+            showToast(`บันทึกสัญญา ${id} ลงในชีททั้ง 2 แท็บเรียบร้อยแล้ว!`);
+        }
+
+        // ================= 1. RENDER: เคสวันนี้ & แจ้งเตือน =================
+        function renderTodayCards() {
+            const container = document.getElementById('today-cards-container');
+            const activeList = getFilteredContracts('active');
+            const alertContracts = activeList.filter(c =>
+                c.installments.some(i => i.date === TODAY_STR) || isPendingMoneyAfterDelivery(c)
+            );
+
+            if (alertContracts.length === 0) {
+                container.innerHTML = `
+                    <div class="table-card" style="grid-column: 1/-1; text-align:center; padding: 50px 20px;">
+                        <div style="font-size: 40px; margin-bottom: 10px;">🌴</div>
+                        <h3 style="color: var(--text-main);">ไม่มีเคสครบกำหนดวันนี้หรือค้างส่งเงิน</h3>
+                        <p style="color: var(--text-muted); font-size: 14px; margin-top: 6px;">ตรวจสอบรายการงวดทั้งหมดได้ที่ "ปฏิทินรายเดือน" หรือ "ตารางสัญญาทั้งหมด"</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = alertContracts.map(c => {
+                const isWatched = watchedIds.includes(c.id);
+                const pendingMoney = isPendingMoneyAfterDelivery(c);
+
+                const instHtml = c.installments.map((inst, idx) => {
+                    const isToday = inst.date === TODAY_STR;
+                    const isDone = inst.paid && inst.sent;
+                    const formattedAmt = formatMoneyValue(inst.amount);
+                    return `
+                        <div class="inst-row ${isToday || isDone ? 'is-today' : ''}">
+                            <div class="inst-info">
+                                <strong>งวดที่ ${inst.no} (ยอด ${formattedAmt})</strong>
+                                <span class="inst-date">กำหนด ${formatShortDate(inst.date)} ${isToday ? '🔥 วันนี้' : ''}</span>
+                            </div>
+                            <div class="inst-checks">
+                                <span class="chk-pill ${inst.paid ? 'paid-active' : ''}" 
+                                      onclick="requestConfirm('${c.id}', 'togglePaid', ${idx}, '${inst.paid ? 'ยกเลิกจ่ายแล้ว' : 'ติ๊กจ่ายแล้ว'} (งวด ${inst.no})')">
+                                    ${inst.paid ? '✓ จ่ายแล้ว' : '○ จ่ายแล้ว'}
+                                </span>
+                                <span class="chk-pill ${inst.sent ? 'sent-active' : ''}" 
+                                      onclick="requestConfirm('${c.id}', 'toggleSent', ${idx}, '${inst.sent ? 'ยกเลิกส่งเงินแล้ว' : 'ติ๊กส่งเงินแล้ว'} (งวด ${inst.no})')">
+                                    ${inst.sent ? '✓ ส่งเงินแล้ว' : '○ ส่งเงินแล้ว'}
+                                </span>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                return `
+                    <div class="contract-card">
+                        <div class="card-header">
+                            <div>
+                                <div class="header-top-badges">
+                                    <span class="sm-code">${c.id}</span>
+                                    <span class="status-tag ${c.carDelivered ? 'ok' : 'err'}">
+                                        ${c.carDelivered ? '🚗 ส่งรถแล้ว' : '⏳ ยังไม่ส่งรถ'}
+                                    </span>
+                                    ${pendingMoney ? `<span class="status-tag warn">🔔 แจ้งเตือนรายวัน: รอส่งเงิน</span>` : ''}
+                                </div>
+                                <div class="car-info">${getCarDisplay(c)}</div>
+                                ${(c.totalPrice || c.deposit || c.remaining) ? `
+                                    <div class="sub-meta-info">
+                                        รวม: <strong>${formatMoneyValue(c.totalPrice) || '-'}</strong> | 
+                                        มัดจำ: <strong>${formatMoneyValue(c.deposit) || '-'}</strong> | 
+                                        คงเหลือ: <strong>${formatMoneyValue(c.remaining) || '-'}</strong>
+                                    </div>
+                                ` : ''}
+                                ${c.note ? `<div class="sub-meta-info">หมายเหตุ: ${c.note}</div>` : ''}
+                            </div>
+                            <div class="header-right-group">
+                                <button class="btn btn-outline btn-sm" onclick="openEditCardModal('${c.id}')">✏️ แก้ไขวัน</button>
+                                <label class="watch-toggle-label ${isWatched ? 'watched' : ''}">
+                                    <input type="checkbox" ${isWatched ? 'checked' : ''} onchange="toggleWatch('${c.id}')">
+                                    ดูแลสัญญานี้
+                                </label>
+                            </div>
+                        </div>
+
+                        ${pendingMoney ? `
+                            <div class="pending-money-alert">
+                                ⚠️ ส่งรถแล้วแต่ยังไม่ได้ติ๊ก "ส่งเงินแล้ว" — ระบบแจ้งเตือนใหม่ทุกวันจนกว่าจะส่งเงินครบและไปห้องจบสัญญา
+                            </div>
+                        ` : ''}
+
+                        <div class="parties-box">
+                            <div>
+                                <div class="party-label">เจ้าของรถ</div>
+                                <div class="party-val">${c.ownerName || '-'} ${c.ownerPhone ? `📱 ${c.ownerPhone}` : ''}</div>
+                            </div>
+                            <div>
+                                <div class="party-label">คนผ่อน</div>
+                                <div class="party-val">${c.renterName || '-'} ${c.renterPhone ? `📱 ${c.renterPhone}` : ''}</div>
+                            </div>
+                        </div>
+
+                        <div class="installments-list">
+                            ${instHtml}
+                        </div>
+
+                        <div class="card-footer">
+                            <div class="footer-right-actions">
+                                <button class="btn btn-sm ${c.carDelivered ? 'btn-green' : 'btn-outline'}" 
+                                        onclick="requestConfirm('${c.id}', 'toggleCar', null, '${c.carDelivered ? 'ยกเลิกส่งรถแล้ว' : 'ติ๊กส่งรถแล้ว'}')">
+                                    ${c.carDelivered ? '✓ ส่งรถแล้ว' : '🚗 ติ๊กส่งรถแล้ว'}
+                                </button>
+                                <button class="btn btn-danger-outline btn-sm" 
+                                        onclick="requestConfirm('${c.id}', 'deleteContract', null, 'ลบสัญญาถาวร', true)">
+                                    🗑️ ลบสัญญา
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ================= 2. RENDER: ปฏิทินรายเดือน =================
+        function changeMonth(delta) {
+            currentMonthDate.setMonth(currentMonthDate.getMonth() + delta);
+            renderCalendar();
+        }
+
+        function renderCalendar() {
+            const year = currentMonthDate.getFullYear();
+            const month = currentMonthDate.getMonth();
+            const thaiMonths = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+            document.getElementById('cal-month-label').innerText = `${thaiMonths[month]} ${year}`;
+
+            const firstDay = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            const activeList = getFilteredContracts('active');
+
+            const dayNames = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
+            let html = dayNames.map(d => `<div class="cal-day-name">${d}</div>`).join('');
+
+            for (let i = 0; i < firstDay; i++) {
+                html += `<div class="cal-cell empty"></div>`;
+            }
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const isToday = dateStr === TODAY_STR;
+                const isSelected = dateStr === selectedCalDate;
+
+                let tagsHtml = '';
+                activeList.forEach(c => {
+                    c.installments.forEach(inst => {
+                        if (inst.date === dateStr) {
+                            let tagClass = 'upcoming';
+                            if (inst.paid && inst.sent) tagClass = 'paid';
+                            else if (dateStr <= TODAY_STR || isPendingMoneyAfterDelivery(c)) tagClass = 'due-today';
+                            tagsHtml += `<div class="cal-tag ${tagClass}">${c.id} ง.${inst.no} (${formatMoneyValue(inst.amount)})</div>`;
+                        }
+                    });
+                });
+
+                html += `
+                    <div class="cal-cell ${isToday ? 'today' : ''} ${isSelected ? 'selected' : ''}" onclick="selectCalendarDate('${dateStr}')">
+                        <div class="cal-date-num">${day}</div>
+                        ${tagsHtml}
+                    </div>
+                `;
+            }
+
+            document.getElementById('calendar-grid').innerHTML = html;
+            renderSelectedDayDetail();
+        }
+
+        function selectCalendarDate(dateStr) {
+            selectedCalDate = dateStr;
+            renderCalendar();
+        }
+
+        function renderSelectedDayDetail() {
+            const container = document.getElementById('calendar-day-detail');
+            const activeList = getFilteredContracts('active');
+            const matched = [];
+
+            activeList.forEach(c => {
+                c.installments.forEach(inst => {
+                    if (inst.date === selectedCalDate) {
+                        matched.push({ contract: c, inst });
+                    }
+                });
+            });
+
+            if (matched.length === 0) {
+                container.innerHTML = `<div class="table-card" style="text-align:center; color:var(--text-muted); font-size:14px;">วันที่ ${formatShortDate(selectedCalDate)} ไม่มีรายการงวดชำระ</div>`;
+                return;
+            }
+
+            container.innerHTML = `
+                <div class="table-card">
+                    <h3 style="margin-bottom:15px; font-size:16px; color:var(--accent-green);">📌 รายการงวดวันที่ ${formatShortDate(selectedCalDate)} (${matched.length} รายการ)</h3>
+                    <div style="display:flex; flex-direction:column; gap:10px;">
+                        ${matched.map(({contract: c, inst}) => `
+                            <div class="inst-row">
+                                <div>
+                                    <span class="sm-code" style="font-size:12px; padding:2px 8px;">${c.id}</span>
+                                    <strong style="margin-left:8px;">${getCarDisplay(c)}</strong>
+                                    <span style="margin-left:8px; color:var(--accent-orange); font-weight:600;">งวดที่ ${inst.no} (${formatMoneyValue(inst.amount)})</span>
+                                    <div style="font-size:12px; color:var(--text-muted); margin-top:4px;">เจ้าของ: ${c.ownerName} (${c.ownerPhone}) | คนผ่อน: ${c.renterName} (${c.renterPhone})</div>
+                                </div>
+                                <div>
+                                    <span class="inst-chip ${inst.paid ? 'done' : 'partial'}">${inst.paid ? '✓ จ่ายแล้ว' : '⏳ รอชำระ'}</span>
+                                    <span class="inst-chip ${inst.sent ? 'done' : ''}">${inst.sent ? '✓ ส่งเงินแล้ว' : 'ยังไม่ส่งเงิน'}</span>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        // ================= 3. RENDER: DATATABLE สัญญาทั้งหมด =================
+        function sortTable(field) {
+            if (sortField === field) sortAsc = !sortAsc;
+            else { sortField = field; sortAsc = true; }
+            renderAllTable();
+        }
+
+        function renderAllTable() {
+            const keyword = document.getElementById('search-all').value.toLowerCase();
+            let list = getFilteredContracts('active').filter(c =>
+                c.id.toLowerCase().includes(keyword) ||
+                getCarDisplay(c).toLowerCase().includes(keyword) ||
+                (c.ownerName || '').toLowerCase().includes(keyword) ||
+                (c.renterName || '').toLowerCase().includes(keyword)
+            );
+
+            list.sort((a, b) => {
+                if (sortField === 'code') {
+                    return sortAsc ? a.id.localeCompare(b.id) : b.id.localeCompare(a.id);
+                } else {
+                    const nextA = (a.installments.find(i => !i.paid) || a.installments[0]);
+                    const nextB = (b.installments.find(i => !i.paid) || b.installments[0]);
+                    const dA = nextA ? nextA.date : '9999-99-99';
+                    const dB = nextB ? nextB.date : '9999-99-99';
+                    return sortAsc ? dA.localeCompare(dB) : dB.localeCompare(dA);
+                }
+            });
+
+            const totalPages = Math.ceil(list.length / rowsPerPage) || 1;
+            if (currentPage > totalPages) currentPage = totalPages;
+            const start = (currentPage - 1) * rowsPerPage;
+            const pageItems = list.slice(start, start + rowsPerPage);
+
+            const tbody = document.getElementById('tbody-all');
+            tbody.innerHTML = pageItems.map(c => {
+                const isWatched = watchedIds.includes(c.id);
+                const allSent = c.installments.length > 0 && c.installments.every(i => i.sent);
+                const chainHtml = c.installments.map(i => {
+                    const cls = (i.paid && i.sent) ? 'done' : (i.paid ? 'partial' : '');
+                    return `<span class="inst-chip ${cls}">งวด ${i.no} (${formatMoneyValue(i.amount)}) • ${formatShortDate(i.date)}</span>`;
+                }).join(' <span style="color:#ccc;">+</span> ');
+
+                return `
+                    <tr>
+                        <td style="text-align:center;">
+                            <input type="checkbox" ${isWatched ? 'checked' : ''} onchange="toggleWatch('${c.id}')" title="ติ๊กดูแลสัญญานี้" style="width:17px; height:17px; accent-color:var(--accent-green); cursor:pointer;">
+                        </td>
+                        <td><span class="sm-code" style="font-size:13px;">${c.id}</span></td>
+                        <td>
+                            <strong>${getCarDisplay(c)}</strong>
+                            ${(c.totalPrice || c.deposit || c.remaining) ? `<div style="font-size:11.5px; color:var(--text-muted); margin-top:3px;">รวม ${formatMoneyValue(c.totalPrice) || '-'} | มัดจำ ${formatMoneyValue(c.deposit) || '-'} | คงเหลือ ${formatMoneyValue(c.remaining) || '-'}</div>` : ''}
+                        </td>
+                        <td><div class="inst-chain-inline">${chainHtml || '<span style="color:#aaa;">ยังไม่มีงวด</span>'}</div></td>
+                        <td style="font-size:12.5px;">
+                            <div><strong>เจ้าของ:</strong> ${c.ownerName || '-'} ${c.ownerPhone ? `(${c.ownerPhone})` : ''}</div>
+                            <div><strong>คนผ่อน:</strong> ${c.renterName || '-'} ${c.renterPhone ? `(${c.renterPhone})` : ''}</div>
+                        </td>
+                        <td style="font-size:12px; white-space:nowrap;">
+                            <div style="font-weight:600; color:${c.carDelivered ? 'var(--accent-green)' : 'var(--accent-red)'};">
+                                ${c.carDelivered ? '✓ ส่งรถแล้ว' : '✗ ยังไม่ส่งรถ'}
+                            </div>
+                            <div style="font-weight:600; color:${allSent ? 'var(--accent-green)' : 'var(--accent-yellow)'}; margin-top:3px;">
+                                ${allSent ? '✓ ส่งเงินครบแล้ว' : '⏳ รอส่งเงินครบ'}
+                            </div>
+                        </td>
+                        <td style="text-align:right; white-space:nowrap;">
+                            <button class="btn btn-outline btn-sm" onclick="openEditCardModal('${c.id}')">✏️ แก้ไขวัน</button>
+                            <button class="btn btn-danger-outline btn-sm" onclick="requestConfirm('${c.id}', 'deleteContract', null, 'ลบสัญญาถาวร', true)">🗑️</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('') || `<tr><td colspan="7" style="text-align:center; padding:30px; color:var(--text-muted);">ไม่พบข้อมูลสัญญาในชีท</td></tr>`;
+
+            document.getElementById('pagination-all').innerHTML = `
+                <div>แสดง ${pageItems.length} จากทั้งหมด ${list.length} สัญญา</div>
+                <div style="display:flex; gap:8px;">
+                    <button class="btn btn-outline btn-sm" ${currentPage <= 1 ? 'disabled' : ''} onclick="currentPage--; renderAllTable()">◀ ก่อนหน้า</button>
+                    <span style="padding:5px 10px;">หน้า ${currentPage} / ${totalPages}</span>
+                    <button class="btn btn-outline btn-sm" ${currentPage >= totalPages ? 'disabled' : ''} onclick="currentPage++; renderAllTable()">ถัดไป ▶</button>
+                </div>
+            `;
+        }
+
+        // ================= 4 & 5. RENDER: ห้องจบสัญญา & ผิดสัญญา =================
+        function renderClosedTable() {
+            const kw = document.getElementById('search-closed').value.toLowerCase();
+            const list = contracts.filter(c => c.status === 'closed' && (c.id.toLowerCase().includes(kw) || getCarDisplay(c).toLowerCase().includes(kw) || (c.renterName || '').toLowerCase().includes(kw)));
+            document.getElementById('tbody-closed').innerHTML = list.map(c => `
+                <tr>
+                    <td><span class="sm-code" style="background:#e6f7f1; color:var(--accent-green); border-color:#b7e4d4;">${c.id}</span></td>
+                    <td><strong>${getCarDisplay(c)}</strong></td>
+                    <td>${c.installments.map(i => `งวดที่ ${i.no} (${formatMoneyValue(i.amount)})`).join(', ')}</td>
+                    <td style="font-size:12.5px;">เจ้าของ: ${c.ownerName || '-'}<br>คนผ่อน: ${c.renterName || '-'}</td>
+                    <td style="text-align:right; white-space:nowrap;">
+                        <button class="btn btn-outline btn-sm" onclick="requestConfirm('${c.id}', 'reopenContract', null, 'ดึงสัญญากลับหน้าหลัก')">↩ ดึงกลับหน้าหลัก</button>
+                        <button class="btn btn-danger-outline btn-sm" onclick="requestConfirm('${c.id}', 'deleteContract', null, 'ลบสัญญาถาวร', true)">🗑️</button>
+                    </td>
+                </tr>
+            `).join('') || `<tr><td colspan="5" style="text-align:center; padding:30px; color:var(--text-muted);">ยังไม่มีรายการในห้องจบสัญญา</td></tr>`;
+        }
+
+        function renderDefaultedTable() {
+            const kw = document.getElementById('search-defaulted').value.toLowerCase();
+            const list = contracts.filter(c => c.status === 'defaulted' && (c.id.toLowerCase().includes(kw) || getCarDisplay(c).toLowerCase().includes(kw) || (c.renterName || '').toLowerCase().includes(kw)));
+            document.getElementById('tbody-defaulted').innerHTML = list.map(c => `
+                <tr>
+                    <td><span class="sm-code" style="background:#ffeaea; color:var(--accent-red); border-color:#f5b7b1;">${c.id}</span></td>
+                    <td><strong>${getCarDisplay(c)}</strong></td>
+                    <td>${c.installments.map(i => `<span class="inst-chip ${i.paid ? 'done' : 'partial'}">งวดที่ ${i.no} (${formatMoneyValue(i.amount)}) • ${formatShortDate(i.date)}</span>`).join(' ')}</td>
+                    <td style="font-size:12.5px;">เจ้าของ: ${c.ownerName || '-'} (${c.ownerPhone || '-'})<br>คนผ่อน: ${c.renterName || '-'} (${c.renterPhone || '-'})</td>
+                    <td style="text-align:right; white-space:nowrap;">
+                        <button class="btn btn-outline btn-sm" onclick="requestConfirm('${c.id}', 'reopenContract', null, 'ดึงสัญญากลับหน้าหลัก')">↩ ดึงกลับหน้าหลัก</button>
+                        <button class="btn btn-danger-outline btn-sm" onclick="requestConfirm('${c.id}', 'deleteContract', null, 'ลบสัญญาถาวร', true)">🗑️</button>
+                    </td>
+                </tr>
+            `).join('') || `<tr><td colspan="5" style="text-align:center; padding:30px; color:var(--text-muted);">ไม่มีเคสผิดสัญญา</td></tr>`;
+        }
+
+        // ================= GOOGLE SHEETS SYNC (2-WAY) =================
+        async function syncFromGoogleSheet(silent = false) {
+            if (!GAS_WEB_APP_URL || GAS_WEB_APP_URL.includes('วาง_URL')) {
+                document.getElementById('sync-status').innerText = '● ยังไม่ได้ใส่ URL ในโค้ด';
+                document.getElementById('sync-status').style.color = 'var(--accent-yellow)';
+                if (!silent) showToast('กรุณานำ Web App URL จากชีทมาใส่ในตัวแปร GAS_WEB_APP_URL ก่อน', 'warning');
+                return;
+            }
+            try {
+                document.getElementById('sync-status').innerText = '⏳ กำลังดึงข้อมูลจากชีท...';
+                const res = await fetch(GAS_WEB_APP_URL);
+                const data = await res.json();
+                if (data && Array.isArray(data.contracts)) {
+                    contracts = data.contracts;
+                    saveLocal();
+                    refreshAllViews();
+                    if (!silent) showToast(`ดึงข้อมูลจากชีทสำเร็จ (${contracts.length} สัญญา)`);
+                }
+                document.getElementById('sync-status').innerText = '● เชื่อมต่อชีทแล้ว';
+                document.getElementById('sync-status').style.color = 'var(--accent-green)';
+            } catch (err) {
+                document.getElementById('sync-status').innerText = '● ซิงค์ชีทไม่สำเร็จ';
+                document.getElementById('sync-status').style.color = 'var(--accent-red)';
+                if (!silent) showToast('ไม่สามารถดึงข้อมูลจากชีทได้ กรุณาตรวจสอบสิทธิ์ Web App', 'error');
+            }
+        }
+
+        async function pushToGoogleSheet(contractObj) {
+            if (!GAS_WEB_APP_URL || GAS_WEB_APP_URL.includes('วาง_URL')) return;
+            try {
+                document.getElementById('sync-status').innerText = '⏳ กำลังบันทึกลงชีท...';
+                await fetch(GAS_WEB_APP_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'upsert', contract: contractObj })
+                });
+                document.getElementById('sync-status').innerText = '● บันทึกลงชีทแล้ว';
+                document.getElementById('sync-status').style.color = 'var(--accent-green)';
+            } catch (e) {
+                console.error('Sync error:', e);
+                document.getElementById('sync-status').innerText = '● บันทึกชีทผิดพลาด';
+            }
+        }
+
+        async function deleteFromGoogleSheet(contractId) {
+            if (!GAS_WEB_APP_URL || GAS_WEB_APP_URL.includes('วาง_URL')) return;
+            try {
+                await fetch(GAS_WEB_APP_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'delete', id: contractId })
+                });
+            } catch (e) {
+                console.error('Delete sync error:', e);
+            }
+        }
+    </script>
+</body>
+</html>
